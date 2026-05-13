@@ -1,0 +1,17 @@
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+sqlalchemy
+alembic
+asyncpg
+greenlet
+psycopg2-binary
+python-jose[cryptography]
+passlib[bcrypt]
+python-multipart
+celery
+redis
+stripe
+httpx
+pytest

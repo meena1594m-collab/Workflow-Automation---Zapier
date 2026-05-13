@@ -1,0 +1,42 @@
+from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordRequestForm
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
+from app.db.session import get_db
+from app.models.domain import User, Organization, PlanType
+from app.schemas.domain import UserCreate, UserResponse, Token
+from app.core.security import verify_password, get_password_hash, create_access_token
+import uuid
+
+router = APIRouter()
+
+@router.post("/register", response_model=UserResponse)
+async def register(user_in: UserCreate, db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(User).where(User.email == user_in.email))
+    if result.scalar_one_or_none():
+        raise HTTPException(status_code=400, detail="Email already registered")
+    
+    org_id = user_in.organization_id
+    if not org_id:
+        # Create a new organization for the user
+        new_org = Organization(name=f"{user_in.email.split('@')[0]}'s Org", plan=PlanType.FREE)
+        db.add(new_org)
+        await db.flush()
+        org_id = new_org.id
+        
+    hashed_password = get_password_hash(user_in.password)
+    new_user = User(email=user_in.email, hashed_password=hashed_password, role=user_in.role, organization_id=org_id)
+    db.add(new_user)
+    await db.commit()
+    await db.refresh(new_user)
+    return new_user
+
+@router.post("/login", response_model=Token)
+async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(User).where(User.email == form_data.username))
+    user = result.scalar_one_or_none()
+    if not user or not verify_password(form_data.password, user.hashed_password):
+        raise HTTPException(status_code=400, detail="Incorrect email or password")
+    
+    access_token = create_access_token(subject=user.email)
+    return {"access_token": access_token, "token_type": "bearer"}
