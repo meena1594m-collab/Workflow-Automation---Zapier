@@ -23,6 +23,10 @@ class MemberCreate(UserBase):
     password: str
     role: RoleType = RoleType.MEMBER
 
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
 class OrganizationBase(BaseModel):
     name: str
 

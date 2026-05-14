@@ -15,15 +15,27 @@ export default function Login() {
     e.preventDefault();
     setIsLoading(true);
     try {
-      const formData = new FormData();
-      formData.append('username', email);
-      formData.append('password', password);
+      // Changed from URLSearchParams to JSON object with 'email' to match backend schema
+      const res = await api.post('/auth/login', { 
+        email: email, 
+        password: password 
+      });
       
-      const res = await api.post('/auth/login', formData);
       setAuth(res.data.access_token, { email });
       navigate('/app/workflows');
     } catch (err) {
-      const errorMsg = err.response?.data?.detail || err.message || "Login failed";
+      // Improved error message extraction to handle complex objects/lists from FastAPI
+      let errorMsg = "Login failed";
+      if (err.response?.data?.detail) {
+        if (typeof err.response.data.detail === 'string') {
+          errorMsg = err.response.data.detail;
+        } else {
+          errorMsg = JSON.stringify(err.response.data.detail);
+        }
+      } else {
+        errorMsg = err.message;
+      }
+      
       alert(`Error: ${errorMsg}\n\nMake sure your backend is running at http://127.0.0.1:8000`);
     } finally {
       setIsLoading(false);
