@@ -118,7 +118,7 @@ async def execute_workflow(
         raise HTTPException(status_code=403, detail=f"Plan limit reached. {org.plan.value.capitalize()} plan allows max {limit} executions per month.")
     
     # Create execution log
-    exec_log = ExecutionLog(workflow_id=workflow_id, status="pending")
+    exec_log = ExecutionLog(workflow_id=workflow_id, status="pending", payload=payload)
     db.add(exec_log)
     await db.commit()
     await db.refresh(exec_log)

@@ -207,7 +207,7 @@ export default function ExecutionLogs() {
                     </td>
                     <td className="px-8 py-6 max-w-[200px]">
                       <div className="text-[10px] font-mono bg-slate-50 text-slate-500 p-2 rounded-lg truncate border border-slate-100">
-                        {log.response ? JSON.stringify(log.response) : 'null'}
+                        {log.response && Object.keys(log.response).length > 0 ? JSON.stringify(log.response) : (log.payload ? JSON.stringify(log.payload) : 'null')}
                       </div>
                     </td>
                     <td className="px-8 py-6 text-right whitespace-nowrap">
@@ -262,11 +262,19 @@ export default function ExecutionLogs() {
                             <div className="font-bold text-slate-900">{selectedLog.workflow_name}</div>
                         </div>
                     </div>
-                    <div className="space-y-4">
-                        <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Response JSON Payload</div>
-                        <pre className="bg-slate-900 text-indigo-400 p-6 rounded-3xl overflow-auto text-xs font-mono shadow-2xl leading-relaxed">
-                            {JSON.stringify(selectedLog.response, null, 2)}
-                        </pre>
+                    <div className="space-y-6">
+                        <div>
+                            <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-2">Trigger Payload</div>
+                            <pre className="bg-slate-900 text-indigo-400 p-6 rounded-3xl overflow-auto text-xs font-mono shadow-2xl leading-relaxed">
+                                {JSON.stringify(selectedLog.payload, null, 2)}
+                            </pre>
+                        </div>
+                        <div>
+                            <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-2">Execution Response</div>
+                            <pre className="bg-slate-100 text-slate-700 p-6 rounded-3xl overflow-auto text-xs font-mono border border-slate-200 leading-relaxed">
+                                {JSON.stringify(selectedLog.response, null, 2)}
+                            </pre>
+                        </div>
                     </div>
                 </div>
                 <div className="p-6 bg-slate-50 border-t border-slate-100 flex justify-end">

@@ -412,14 +412,21 @@ function FlowInner() {
     }
   };
 
-  const handleRun = async () => {
-    try {
-      await api.post(`/workflows/${id}/execute`, { trigger_data: "manual_builder_run" });
-      alert("🚀 Manual execution started!");
-    } catch (err) {
-      alert("Failed to start workflow execution.");
-    }
-  };
+const handleRun = async () => {
+  try {
+
+    await api.post(`/workflows/${id}/execute`, {
+      trigger_data: "manual_builder_run"
+    });
+
+    alert("🚀 Manual execution started!");
+
+  } catch (err) {
+
+    const msg = err.response?.data?.detail || "Failed to start workflow execution.";
+    alert(`❌ ${msg}`);
+  }
+};
 
   const rotateSecret = async () => {
     if (!window.confirm("This will break existing webhook integrations using the old URL. Continue?")) return;

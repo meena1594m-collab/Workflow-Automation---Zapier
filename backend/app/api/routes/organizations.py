@@ -184,7 +184,8 @@ async def get_my_executions(
         ExecutionLog.status,
         ExecutionLog.executed_at,
         ExecutionLog.retries,
-        ExecutionLog.response
+        ExecutionLog.response,
+        ExecutionLog.payload
     ).join(Workflow).where(Workflow.organization_id == current_user.organization_id)
     
     if status:
@@ -212,6 +213,7 @@ async def get_my_executions(
             status=r.status,
             executed_at=r.executed_at,
             retries=r.retries,
-            response=r.response
+            response=r.response,
+            payload=r.payload
         ) for r in result.fetchall()
     ]
