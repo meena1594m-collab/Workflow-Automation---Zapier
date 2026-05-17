@@ -22,6 +22,28 @@ async def get_workflows(
     result = await db.execute(select(Workflow).where(Workflow.organization_id == current_user.organization_id))
     return result.scalars().all()
 
+@router.patch("/{workflow_id}", response_model=WorkflowResponse)
+async def update_workflow(
+    workflow_id: uuid.UUID,
+    workflow_in: dict,
+    current_user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db)
+):
+    wf = await db.scalar(select(Workflow).where(Workflow.id == workflow_id, Workflow.organization_id == current_user.organization_id))
+    if not wf:
+        raise HTTPException(status_code=404, detail="Workflow not found")
+        
+    if "is_active" in workflow_in:
+        wf.is_active = workflow_in["is_active"]
+    if "name" in workflow_in:
+        wf.name = workflow_in["name"]
+    if "webhook_slug" in workflow_in:
+        wf.webhook_slug = workflow_in["webhook_slug"]
+        
+    await db.commit()
+    await db.refresh(wf)
+    return wf
+
 @router.post("/", response_model=WorkflowResponse)
 async def create_workflow(
     workflow_in: WorkflowCreate,
@@ -30,6 +52,9 @@ async def create_workflow(
 ):
     # Fetch user's organization to check plan
     org = await db.scalar(select(Organization).where(Organization.id == current_user.organization_id))
+    if not org:
+        raise HTTPException(status_code=404, detail="Organization not found. Please contact support.")
+        
     limit = PLAN_LIMITS.get(org.plan, PLAN_LIMITS[PlanType.FREE])["max_workflows"]
     
     # Count current workflows
@@ -38,11 +63,13 @@ async def create_workflow(
     )
     
     if limit is not None and wf_count >= limit:
-        raise HTTPException(status_code=403, detail=f"Plan limit reached. {org.plan.value.capitalize()} plan allows max {limit} workflows.")
+        plan_name = str(org.plan.value) if hasattr(org.plan, 'value') else str(org.plan)
+        raise HTTPException(status_code=403, detail=f"Plan limit reached. {plan_name.capitalize()} plan allows max {limit} workflows.")
     
     new_workflow = Workflow(
         name=workflow_in.name,
         is_active=workflow_in.is_active,
+        webhook_slug=workflow_in.webhook_slug,
         organization_id=current_user.organization_id
     )
     db.add(new_workflow)
@@ -115,7 +142,8 @@ async def execute_workflow(
     )
     
     if limit is not None and exec_count >= limit:
-        raise HTTPException(status_code=403, detail=f"Plan limit reached. {org.plan.value.capitalize()} plan allows max {limit} executions per month.")
+        plan_name = str(org.plan.value) if hasattr(org.plan, 'value') else str(org.plan)
+        raise HTTPException(status_code=403, detail=f"Plan limit reached. {plan_name.capitalize()} plan allows max {limit} executions per month.")
     
     # Create execution log
     exec_log = ExecutionLog(workflow_id=workflow_id, status="pending", payload=payload)

@@ -17,15 +17,17 @@ async def register(user_in: UserCreate, db: AsyncSession = Depends(get_db)):
         raise HTTPException(status_code=400, detail="Email already registered")
     
     org_id = user_in.organization_id
+    role = user_in.role
     if not org_id:
         # Create a new organization for the user
         new_org = Organization(name=f"{user_in.email.split('@')[0]}'s Org", plan=PlanType.FREE)
         db.add(new_org)
         await db.flush()
         org_id = new_org.id
+        role = RoleType.ADMIN
         
     hashed_password = get_password_hash(user_in.password)
-    new_user = User(email=user_in.email, hashed_password=hashed_password, role=user_in.role, organization_id=org_id)
+    new_user = User(email=user_in.email, hashed_password=hashed_password, role=role, organization_id=org_id)
     db.add(new_user)
     await db.commit()
     await db.refresh(new_user)

@@ -50,6 +50,15 @@ export default function Team() {
     }
   };
 
+  const handleRoleChange = async (memberId, newRole) => {
+    try {
+      await api.patch(`/organizations/me/members/${memberId}`, { role: newRole });
+      setMembers(members.map(m => m.id === memberId ? { ...m, role: newRole } : m));
+    } catch (err) {
+      alert(err.response?.data?.detail || "Failed to update role.");
+    }
+  };
+
   if (isLoading) return null;
 
   return (
@@ -106,12 +115,16 @@ export default function Team() {
                     </div>
                   </td>
                   <td className="px-8 py-6">
-                    <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest ${
-                      member.role === 'admin' ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600'
-                    }`}>
-                      {member.role === 'admin' ? <ShieldCheck size={12} /> : <Shield size={12} />}
-                      {member.role}
-                    </span>
+                    <select
+                      value={member.role}
+                      onChange={(e) => handleRoleChange(member.id, e.target.value)}
+                      className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border-none outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer appearance-none ${
+                        member.role === 'admin' ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                        <option value="admin">Admin</option>
+                        <option value="member">Member</option>
+                    </select>
                   </td>
                   <td className="px-8 py-6 text-sm text-slate-500 font-medium">
                     {new Date(member.created_at).toLocaleDateString()}

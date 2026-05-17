@@ -5,7 +5,7 @@ from typing import List
 import uuid
 from app.db.session import get_db
 from app.models.domain import Organization, User, RoleType
-from app.schemas.domain import OrganizationResponse, OrganizationCreate, DashboardStatsResponse, ExecutionHistoryItem, ExecutionLogResponse, MemberCreate, UserResponse
+from app.schemas.domain import OrganizationResponse, OrganizationCreate, DashboardStatsResponse, ExecutionHistoryItem, ExecutionLogResponse, MemberCreate, UserResponse, MemberUpdate
 from app.api.deps import get_current_active_user
 from sqlalchemy import func, desc
 from datetime import datetime, timezone
@@ -32,16 +32,14 @@ async def create_organization(
     current_user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db)
 ):
-    if current_user.role != RoleType.ADMIN:
-        raise HTTPException(status_code=403, detail="Not enough permissions")
-    
     new_org = Organization(name=org_in.name)
     db.add(new_org)
     await db.commit()
     await db.refresh(new_org)
     
-    # Update user's org
+    # Update user's org and promote to ADMIN
     current_user.organization_id = new_org.id
+    current_user.role = RoleType.ADMIN
     db.add(current_user)
     await db.commit()
     
@@ -167,6 +165,26 @@ async def remove_organization_member(
     await db.delete(user)
     await db.commit()
     return {"message": "Member removed"}
+
+@router.patch("/me/members/{user_id}", response_model=UserResponse)
+async def update_organization_member_role(
+    user_id: uuid.UUID,
+    member_update: MemberUpdate,
+    current_user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db)
+):
+    if current_user.role != RoleType.ADMIN:
+        raise HTTPException(status_code=403, detail="Only admins can change roles")
+        
+    user = await db.scalar(select(User).where(User.id == user_id, User.organization_id == current_user.organization_id))
+    if not user:
+        raise HTTPException(status_code=404, detail="Member not found")
+        
+    user.role = member_update.role
+    db.add(user)
+    await db.commit()
+    await db.refresh(user)
+    return user
 
 from typing import Optional
 @router.get("/me/executions", response_model=List[ExecutionLogResponse])

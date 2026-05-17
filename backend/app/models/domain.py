@@ -8,9 +8,9 @@ from sqlalchemy.dialects.postgresql import UUID
 from app.db.base_class import Base
 
 class PlanType(str, enum.Enum):
-    FREE = "free"
-    PRO = "pro"
-    ENTERPRISE = "enterprise"
+    FREE = "FREE"
+    PRO = "PRO"
+    ENTERPRISE = "ENTERPRISE"
 
 class RoleType(str, enum.Enum):
     ADMIN = "admin"
@@ -58,6 +58,7 @@ class Workflow(Base):
     organization_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     webhook_secret: Mapped[str] = mapped_column(String(255), default=lambda: uuid.uuid4().hex, server_default='test_secret')
+    webhook_slug: Mapped[Optional[str]] = mapped_column(String(255), unique=True, index=True, nullable=True)
     ui_config: Mapped[dict] = mapped_column(JSON, default=dict, server_default='{}')
 
     organization: Mapped["Organization"] = relationship(back_populates="workflows")

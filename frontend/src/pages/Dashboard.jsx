@@ -38,28 +38,47 @@ export default function Dashboard() {
     } catch (err) {
       if (err.response?.status === 403) {
         alert(err.response.data.detail || "Workflow limit reached. Upgrade to Pro.");
+      } else if (err.response?.data?.detail) {
+        alert(`Failed to create workflow: ${err.response.data.detail}`);
       } else {
         alert("Failed to create workflow.");
       }
     }
   };
 
-  const executeWorkflow = async (id) => {
-    try {
-      await api.post(`/workflows/${id}/execute`, { trigger_data: "manual_test" });
-      alert("🚀 Execution started!");
-      // Refresh stats after a short delay
-      setTimeout(() => {
-        api.get('/organizations/me/stats').then(res => setStats(res.data));
-      }, 1000);
-    } catch (err) {
-      if (err.response?.status === 403) {
-        alert(err.response.data.detail || "Execution limit reached. Upgrade to Pro.");
-      } else {
-        console.error(err);
-      }
-    }
-  };
+ const executeWorkflow = async (id) => {
+  try {
+    await api.post(`/workflows/${id}/execute`, {
+      trigger_data: "manual_test"
+    });
+
+    alert("🚀 Execution started!");
+
+  } catch (err) {
+    console.error(err);
+  }
+};
+
+
+const handleToggle = async (id, currentStatus) => {
+  try {
+    await api.patch(`/workflows/${id}`, {
+      is_active: !currentStatus
+    });
+
+    setWorkflows(prev =>
+      prev.map(wf =>
+        wf.id === id
+          ? { ...wf, is_active: !currentStatus }
+          : wf
+      )
+    );
+
+  } catch (err) {
+    console.error(err);
+    alert("Failed to update workflow status");
+  }
+};
 
   const pieData = useMemo(() => {
     if (!stats) return [];
@@ -193,7 +212,7 @@ export default function Dashboard() {
         </div>
         
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {workflows.slice(0, 6).map(wf => (
+          {workflows.map(wf => (
             <div key={wf.id} className="group bg-white rounded-2xl p-6 border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-indigo-50/50 transition-all duration-300 relative overflow-hidden">
               <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-50/30 rounded-bl-full -mr-8 -mt-8 transition-all group-hover:bg-indigo-100/40"></div>
               
@@ -202,9 +221,23 @@ export default function Dashboard() {
                   <div className={`p-2 rounded-xl ${wf.is_active ? 'bg-indigo-50' : 'bg-slate-50'}`}>
                     <Zap size={20} className={wf.is_active ? 'text-indigo-600 fill-indigo-600' : 'text-slate-400'} />
                   </div>
-                  <span className={`text-[10px] uppercase tracking-wider font-bold px-2 py-1 rounded-full ${wf.is_active ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-500'}`}>
-                    {wf.is_active ? 'Active' : 'Inactive'}
-                  </span>
+                  <label className="relative inline-flex items-center cursor-pointer">
+  <input
+    type="checkbox"
+    checked={wf.is_active}
+    onChange={() => handleToggle(wf.id, wf.is_active)}
+    className="sr-only peer"
+  />
+
+  <div
+    className="w-11 h-6 bg-slate-200 rounded-full peer 
+    peer-checked:bg-emerald-500
+    after:content-[''] after:absolute after:top-[2px] after:left-[2px]
+    after:bg-white after:border after:rounded-full 
+    after:h-5 after:w-5 after:transition-all
+    peer-checked:after:translate-x-full"
+  ></div>
+</label>
                 </div>
                 
                 <h3 className="text-lg font-bold mb-1 truncate group-hover:text-indigo-600 transition-colors">{wf.name}</h3>

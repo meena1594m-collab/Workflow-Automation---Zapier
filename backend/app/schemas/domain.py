@@ -23,6 +23,9 @@ class MemberCreate(UserBase):
     password: str
     role: RoleType = RoleType.MEMBER
 
+class MemberUpdate(BaseModel):
+    role: RoleType
+
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str
@@ -42,6 +45,7 @@ class OrganizationResponse(OrganizationBase):
 class WorkflowBase(BaseModel):
     name: str
     is_active: bool = True
+    webhook_slug: Optional[str] = None
 
 class WorkflowCreate(WorkflowBase):
     pass
@@ -49,6 +53,7 @@ class WorkflowCreate(WorkflowBase):
 class WorkflowResponse(WorkflowBase):
     id: uuid.UUID
     organization_id: uuid.UUID
+    webhook_secret: str
     created_at: datetime
     model_config = ConfigDict(from_attributes=True)
 

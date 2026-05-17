@@ -22,5 +22,7 @@ async def root():
     return {"message": "Welcome to Workflow SaaS API"}
 
 from app.api.api import api_router
+from app.api.routes.webhooks import public_router as public_webhook_router
 
 app.include_router(api_router, prefix=settings.API_V1_STR)
+app.include_router(public_webhook_router, prefix="/webhooks", tags=["webhooks"])
