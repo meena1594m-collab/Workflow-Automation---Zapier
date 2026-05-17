@@ -304,3 +304,26 @@ async def get_workflow_graph(
         last_id = act_id
         
     return {"nodes": nodes, "edges": edges}
+
+@router.delete("/{workflow_id}")
+async def delete_workflow(
+    workflow_id: uuid.UUID,
+    current_user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Delete a workflow by ID.
+    """
+    wf = await db.scalar(
+        select(Workflow).where(
+            Workflow.id == workflow_id, 
+            Workflow.organization_id == current_user.organization_id
+        )
+    )
+    if not wf:
+        raise HTTPException(status_code=404, detail="Workflow not found")
+        
+    await db.delete(wf)
+    await db.commit()
+    return {"message": "Workflow deleted successfully"}
+

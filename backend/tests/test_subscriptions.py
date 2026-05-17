@@ -12,7 +12,8 @@ async def test_free_tier_workflow_limit(async_client, auth_headers_member, test_
     # 3rd should fail
     res = await async_client.post("/api/v1/workflows/", json={"name": "Workflow 3"}, headers=auth_headers_member)
     assert res.status_code == 403
-    assert "limit of 2 workflows" in res.json()["detail"]
+    assert "allows max 2 workflows" in res.json()["detail"]
+
 
 @pytest.mark.asyncio
 async def test_pro_tier_bypasses_free_limit(async_client, auth_headers_member, test_org, db_session):

@@ -5,7 +5,7 @@ from typing import List
 import uuid
 from app.db.session import get_db
 from app.models.domain import Organization, User, RoleType
-from app.schemas.domain import OrganizationResponse, OrganizationCreate, DashboardStatsResponse, ExecutionHistoryItem, ExecutionLogResponse, MemberCreate, UserResponse, MemberUpdate
+from app.schemas.domain import OrganizationResponse, OrganizationCreate, DashboardStatsResponse, ExecutionHistoryItem, ExecutionLogResponse, MemberCreate, UserResponse, MemberUpdate, MemberInvite
 from app.api.deps import get_current_active_user
 from sqlalchemy import func, desc
 from datetime import datetime, timezone
@@ -139,6 +139,36 @@ async def add_organization_member(
         email=member_in.email,
         hashed_password=get_password_hash(member_in.password),
         role=member_in.role,
+        organization_id=current_user.organization_id
+    )
+    db.add(new_user)
+    await db.commit()
+    await db.refresh(new_user)
+    return new_user
+
+@router.post("/me/invite", response_model=UserResponse)
+async def invite_organization_member(
+    invite_in: MemberInvite,
+    current_user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Invite a team member to the organization by email.
+    """
+    if current_user.role != RoleType.ADMIN:
+        raise HTTPException(status_code=403, detail="Only admins can invite members")
+        
+    # Check if user already exists
+    existing = await db.scalar(select(User).where(User.email == invite_in.email))
+    if existing:
+        raise HTTPException(status_code=400, detail="User already registered")
+        
+    # Generate default password for the invitee
+    default_password = "password123"
+    new_user = User(
+        email=invite_in.email,
+        hashed_password=get_password_hash(default_password),
+        role=invite_in.role,
         organization_id=current_user.organization_id
     )
     db.add(new_user)

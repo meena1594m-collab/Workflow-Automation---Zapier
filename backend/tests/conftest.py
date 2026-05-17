@@ -21,6 +21,12 @@ async def db_session():
     async with AsyncSessionLocal() as session:
         yield session
 
+@pytest_asyncio.fixture(autouse=True)
+async def override_get_db(db_session):
+    app.dependency_overrides[get_db] = lambda: db_session
+    yield
+    app.dependency_overrides.clear()
+
 @pytest_asyncio.fixture()
 async def async_client():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:

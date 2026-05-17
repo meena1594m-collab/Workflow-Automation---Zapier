@@ -23,6 +23,9 @@ class MemberCreate(UserBase):
     password: str
     role: RoleType = RoleType.MEMBER
 
+class MemberInvite(UserBase):
+    role: RoleType = RoleType.MEMBER
+
 class MemberUpdate(BaseModel):
     role: RoleType
 

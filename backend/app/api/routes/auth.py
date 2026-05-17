@@ -2,10 +2,12 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from typing import List
 from app.db.session import get_db
 from app.models.domain import User, Organization, PlanType
 from app.schemas.domain import UserCreate, UserResponse, Token, LoginRequest
 from app.core.security import verify_password, get_password_hash, create_access_token
+from app.api.deps import get_current_active_user
 import uuid
 
 router = APIRouter()
@@ -55,3 +57,18 @@ async def login_for_access_token(form_data: OAuth2PasswordRequestForm = Depends(
     
     access_token = create_access_token(subject=user.email)
     return {"access_token": access_token, "token_type": "bearer"}
+
+@router.get("/me", response_model=UserResponse)
+async def get_users_me(current_user: User = Depends(get_current_active_user)):
+    """
+    Get current logged-in user profile.
+    """
+    return current_user
+
+@router.get("/users", response_model=List[UserResponse])
+async def get_all_users(db: AsyncSession = Depends(get_db)):
+    """
+    Get a list of all registered users. Useful for checking and verifying registrations.
+    """
+    result = await db.execute(select(User))
+    return result.scalars().all()
