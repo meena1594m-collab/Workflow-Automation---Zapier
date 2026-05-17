@@ -70,6 +70,16 @@ npm install
 npm run dev
 ```
 
+### 5.Commit History
+```bash
+git init
+git add .
+git commit - m initial commit
+git branch -M main
+git remote add origin (URL)
+git push -u origin main
+```
+
 ## 📈 Scaling & Production
 - **Horizontal Scaling**: Celery workers can be scaled independently of the API to handle spikes in execution volume.
 - **Database Partitioning**: As `ExecutionLogs` grow, table partitioning by `executed_at` is recommended.
