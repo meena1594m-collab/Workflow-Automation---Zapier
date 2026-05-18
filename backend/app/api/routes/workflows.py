@@ -1,12 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, desc
 from sqlalchemy.orm import selectinload
 from typing import List
 import uuid
 from app.db.session import get_db
 from app.models.domain import Workflow, User, Organization, Trigger, Action, PlanType, ExecutionLog
-from app.schemas.domain import WorkflowResponse, WorkflowCreate, TriggerCreate, TriggerResponse, ActionCreate, ActionResponse, WorkflowGraphUpdate
+from app.schemas.domain import WorkflowResponse, WorkflowCreate, TriggerCreate, TriggerResponse, ActionCreate, ActionResponse, WorkflowGraphUpdate, ExecutionLogResponse
 from app.api.deps import get_current_active_user
 from sqlalchemy import func
 from datetime import datetime, timezone
@@ -326,4 +326,48 @@ async def delete_workflow(
     await db.delete(wf)
     await db.commit()
     return {"message": "Workflow deleted successfully"}
+
+@router.get("/{workflow_id}/logs", response_model=List[ExecutionLogResponse])
+async def get_workflow_logs(
+    workflow_id: uuid.UUID,
+    current_user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db)
+):
+    wf = await db.scalar(
+        select(Workflow).where(
+            Workflow.id == workflow_id,
+            Workflow.organization_id == current_user.organization_id
+        )
+    )
+    if not wf:
+        raise HTTPException(status_code=404, detail="Workflow not found")
+        
+    query = select(
+        ExecutionLog.id,
+        ExecutionLog.workflow_id,
+        Workflow.name.label("workflow_name"),
+        ExecutionLog.status,
+        ExecutionLog.executed_at,
+        ExecutionLog.retries,
+        ExecutionLog.response,
+        ExecutionLog.payload
+    ).join(Workflow).where(
+        ExecutionLog.workflow_id == workflow_id
+    ).order_by(desc(ExecutionLog.executed_at))
+    
+    result = await db.execute(query)
+    
+    return [
+        ExecutionLogResponse(
+            id=r.id,
+            workflow_id=r.workflow_id,
+            workflow_name=r.workflow_name,
+            status=r.status,
+            executed_at=r.executed_at,
+            retries=r.retries,
+            response=r.response,
+            payload=r.payload
+        ) for r in result.fetchall()
+    ]
+
 

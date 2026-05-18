@@ -57,15 +57,38 @@ async def execute_workflow_async(execution_id: str, payload: dict):
                 
                 if action.type == ActionType.LOG:
                     print(f"Executing LOG action for workflow {workflow_id}: Payload = {payload}")
+
                 elif action.type == ActionType.WEBHOOK:
                     url = action.config.get("url")
+
+                    print("Webhook action started")
+                    print("Webhook URL:", url)
+                    print("Payload:", payload)
+
                     if url:
-                        async with httpx.AsyncClient() as client:
-                            res = await client.post(url, json=payload)
-                            step_result["status_code"] = res.status_code
-                            if res.status_code >= 400:
-                                step_result["status"] = "failed"
-                                raise Exception(f"Webhook failed with status {res.status_code}")
+                        async with httpx.AsyncClient(timeout=30.0) as client:
+                            res = await client.post(
+                                url,
+                                json={
+                                    "workflow_id": str(workflow.id),
+                                    "execution_id": str(exec_log.id),
+                                    "payload": payload
+                                }
+                            )
+
+                        print("Webhook response status:", res.status_code)
+                        print("Webhook response body:", res.text)
+
+                        step_result["status_code"] = res.status_code
+
+                        if res.status_code >= 400:
+                            step_result["status"] = "failed"
+                            raise Exception(
+                                f"Webhook failed with status {res.status_code}"
+                            )
+
+                    else:
+                        raise Exception("Webhook URL missing")
                 # Add Email or other types here...
                 
                 response_data["steps"].append(step_result)
